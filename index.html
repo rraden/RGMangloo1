@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MANGLOO — Rekap Gramasi Daging</title>
+<style>
+  :root{
+    --navy-950:#081b3f;
+    --navy-900:#0b2359;
+    --navy-800:#0f2f74;
+    --blue-700:#1d4ed8;
+    --blue-600:#2563eb;
+    --blue-500:#3b82f6;
+    --ink-900:#0f172a;
+    --ink-600:#475569;
+    --ink-400:#94a3b8;
+    --paper:#f4f6fb;
+    --card:#ffffff;
+    --line:#e6eaf2;
+    --green:#16a34a;
+    --orange:#ea580c;
+    --red:#dc2626;
+    --amber:#d97706;
+    --field-bg:#eef2fb;
+    --radius:18px;
+    --shadow:0 10px 30px -12px rgba(11,35,89,0.15);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,"Inter",Roboto,Arial,sans-serif;
+    background:var(--paper);
+    color:var(--ink-900);
+    min-height:100vh;
+  }
+  h1,h2,h3,h4{margin:0;letter-spacing:-0.01em;}
+  button{font-family:inherit;cursor:pointer;}
+  input,select{font-family:inherit;}
+
+  /* ---------- Popup ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(8,27,63,0.55);
+    display:flex;align-items:center;justify-content:center;
+    z-index:300;padding:20px;backdrop-filter:blur(3px);
+  }
+  .popup{
+    background:var(--card);border-radius:20px;width:100%;max-width:420px;
+    padding:32px 28px 26px;box-shadow:0 25px 60px -15px rgba(8,27,63,0.45);
+    text-align:center;animation:popIn .35s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes popIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+  .popup .badge{
+    width:56px;height:56px;border-radius:50%;
+    background:linear-gradient(145deg,var(--blue-500),var(--navy-800));
+    display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:#fff;font-size:26px;font-weight:700;
+  }
+  .popup h2{font-size:22px;color:var(--navy-900);font-weight:800;letter-spacing:.03em;}
+  .popup .sub{font-size:13px;color:var(--ink-600);margin-top:4px;letter-spacing:.08em;font-weight:600;}
+  .popup p.msg{font-style:italic;color:var(--ink-600);font-size:14.5px;margin:18px 0 24px;line-height:1.55;}
+  .btn-primary{
+    background:linear-gradient(135deg,var(--blue-600),var(--navy-800));color:#fff;border:none;
+    padding:13px 26px;border-radius:12px;font-weight:700;font-size:15px;width:100%;
+    box-shadow:0 8px 20px -6px rgba(37,99,235,0.5);transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 12px 24px -6px rgba(37,99,235,0.6);}
+
+  /* ---------- Outlet selection ---------- */
+  .outlet-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px;}
+  .outlet-logo{width:64px;height:64px;border-radius:16px;object-fit:cover;margin-bottom:18px;box-shadow:var(--shadow);background:#fff;}
+  .outlet-screen .eyebrow{font-size:12px;letter-spacing:.18em;color:var(--blue-600);font-weight:700;text-transform:uppercase;}
+  .outlet-screen h1{font-size:26px;color:var(--navy-900);margin-top:6px;margin-bottom:28px;text-align:center;}
+  .outlet-list{width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px;}
+  .outlet-card{
+    background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;
+    display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:all .15s ease;
+    box-shadow:0 2px 8px -4px rgba(15,23,42,0.08);
+  }
+  .outlet-card:hover{border-color:var(--blue-500);transform:translateY(-1px);box-shadow:0 8px 16px -6px rgba(37,99,235,0.18);}
+  .outlet-left{display:flex;align-items:center;gap:14px;}
+  .outlet-bar{width:4px;height:34px;border-radius:4px;}
+  .outlet-name{font-size:16px;font-weight:700;color:var(--ink-900);}
+  .outlet-sub{font-size:12.5px;color:var(--ink-400);margin-top:2px;}
+  .outlet-arrow{color:var(--ink-400);font-size:18px;}
+
+  /* ---------- App shell ---------- */
+  .app-screen{display:none;min-height:100vh;}
+  .app-wrap{max-width:480px;margin:0 auto;position:relative;min-height:100vh;background:var(--paper);}
+
+  .wave-header{position:relative;overflow:hidden;background:linear-gradient(120deg,var(--blue-700),var(--blue-600));padding-bottom:30px;}
+  .wave-header svg{position:absolute;left:0;bottom:-1px;width:100%;height:46px;z-index:1;}
+  .header-inner{position:relative;z-index:2;padding:22px 22px 0;}
+  .brand-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .brand-left{display:flex;align-items:center;gap:10px;}
+  .header-logo{height:0;width:auto;opacity:0;}
+  .header-logo.loaded{height:40px;width:auto;opacity:1;border-radius:0;background:transparent;object-fit:contain;}
+  .wordmark{color:#fff;font-size:26px;font-weight:800;letter-spacing:.02em;}
+  .outlet-pill{
+    display:flex;align-items:center;gap:7px;background:rgba(255,255,255,0.92);
+    padding:7px 14px 7px 10px;border-radius:999px;font-size:13px;font-weight:700;color:var(--navy-900);
+    box-shadow:0 4px 10px -4px rgba(0,0,0,0.25);white-space:nowrap;
+  }
+  .outlet-pill .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .section-info{display:flex;align-items:flex-start;gap:8px;margin-top:18px;}
+  .section-info .icon{font-size:16px;line-height:1.4;}
+  .section-info .texts h2{color:#fff;font-size:17px;font-weight:800;}
+  .section-info .texts p{color:#cfe0ff;font-size:12.5px;margin-top:2px;}
+
+  .content{max-width:480px;margin:0 auto;padding:18px 18px 100px;position:relative;z-index:2;}
+
+  /* ---------- Accordion: batch tersimpan ---------- */
+  .accordion{background:var(--card);border-radius:16px;box-shadow:var(--shadow);border:1px solid var(--line);margin-bottom:16px;overflow:hidden;}
+  .accordion-head{
+    display:flex;align-items:center;justify-content:space-between;padding:16px 18px;cursor:pointer;
+    user-select:none;
+  }
+  .accordion-head-left{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14.5px;color:var(--ink-900);}
+  .accordion-head-right{display:flex;align-items:center;gap:8px;color:var(--ink-600);font-weight:700;font-size:13px;}
+  .accordion-chevron{transition:transform .2s ease;color:var(--ink-400);font-size:12px;}
+  .accordion.open .accordion-chevron{transform:rotate(180deg);}
+  .accordion-body{max-height:0;overflow:hidden;transition:max-height .25s ease;}
+  .accordion.open .accordion-body{max-height:2000px;}
+  .accordion-body-inner{padding:0 18px 18px;border-top:1px solid var(--line);padding-top:14px;}
+
+  .mini-filters{display:flex;gap:10px;margin-bottom:14px;}
+  .mini-filters .field{flex:1;}
+
+  /* ---------- Cards / forms ---------- */
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);padding:22px 20px;margin-bottom:16px;}
+  .card h3{font-size:15px;color:var(--navy-900);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .field{display:flex;flex-direction:column;gap:6px;}
+  .field.full{grid-column:1/-1;}
+  .field label{font-size:11px;font-weight:700;color:var(--ink-600);letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center;gap:5px;}
+  .field label .req{color:var(--red);text-transform:none;}
+  .field input,.field select{
+    border:none;border-radius:12px;padding:12px 13px;font-size:14.5px;
+    background:var(--field-bg);color:var(--ink-900);width:100%;
+  }
+  .field input:focus,.field select:focus{outline:2px solid var(--blue-500);outline-offset:1px;}
+  .field.readonly input{background:#eef1f5;color:var(--ink-600);font-weight:700;border:none;}
+  .field.batch-highlight input{background:#e3ebfd;color:var(--blue-700);font-weight:800;}
+  .field .hint{font-size:11.5px;color:var(--ink-400);}
+  .checkbox-row{display:flex;align-items:center;gap:8px;margin-top:2px;}
+  .checkbox-row input{width:16px;height:16px;}
+  .checkbox-row label{font-size:13px;color:var(--ink-600);font-weight:600;text-transform:none;}
+
+  .divider{height:1px;background:var(--line);margin:18px 0;}
+
+  .submit-row{display:flex;gap:10px;margin-top:6px;}
+  .btn-submit{
+    background:linear-gradient(135deg,var(--blue-600),var(--navy-800));color:#fff;border:none;
+    padding:13px 22px;border-radius:12px;font-weight:700;font-size:14px;flex:1;
+    box-shadow:0 8px 18px -6px rgba(37,99,235,0.45);
+  }
+  .btn-submit:hover{filter:brightness(1.05);}
+  .btn-secondary{background:#fff;border:1.5px solid var(--line);color:var(--ink-600);padding:13px 18px;border-radius:12px;font-weight:700;font-size:14px;}
+  .btn-secondary:hover{border-color:var(--blue-500);color:var(--blue-600);}
+
+  .error-box{background:#fef2f2;border:1px solid #fecaca;color:var(--red);padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:14px;display:none;font-weight:600;}
+  .success-note{
+    background:#ecfdf5;border:1px solid #a7f3d0;color:#15803d;padding:12px 16px;border-radius:12px;
+    font-size:13.5px;font-weight:600;margin-bottom:16px;display:none;align-items:center;gap:8px;
+  }
+
+  /* saved batch list */
+  .batch-item{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fbfcfe;}
+  .batch-info b{font-size:13.5px;color:var(--navy-900);}
+  .batch-meta{font-size:12px;color:var(--ink-600);margin-top:3px;}
+  .batch-actions button{border:none;background:transparent;font-size:17px;padding:4px 8px;border-radius:8px;}
+  .batch-actions button:hover{background:var(--line);}
+
+  .empty-state{text-align:center;padding:30px 10px;color:var(--ink-400);}
+  .empty-state .icon{font-size:28px;margin-bottom:8px;}
+
+  /* recap group */
+  .recap-date-group{border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden;}
+  .recap-date-head{background:linear-gradient(135deg,#eef3ff,#f7f9ff);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);}
+  .recap-date-head b{color:var(--navy-900);font-size:14px;}
+  .shift-pill{background:var(--navy-800);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;}
+  .recap-scroll{overflow-x:auto;}
+  table.recap-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px;}
+  table.recap-table th{text-align:left;padding:9px 10px;color:var(--ink-400);font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line);}
+  table.recap-table td{padding:10px 10px;border-bottom:1px solid #f1f5f9;color:var(--ink-900);}
+  table.recap-table tr:last-child td{border-bottom:none;}
+  .tipe-chip{font-weight:700;font-size:11.5px;padding:2px 8px;border-radius:6px;background:#eef2ff;color:var(--navy-800);}
+
+  .filters-card{padding:14px;}
+  .filters{display:flex;gap:10px;flex-wrap:wrap;}
+  .filters select{
+    border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;font-size:14px;
+    background:#fff;font-weight:600;color:var(--ink-900);flex:1;min-width:100px;
+  }
+  .filters select:focus{outline:2px solid var(--blue-500);outline-offset:1px;}
+
+  .stats-card{position:relative;overflow:hidden;padding-top:24px;}
+  .stats-card::before{content:"";position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,#22c55e,#16a34a);}
+
+  .totals-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px;}
+  .total-card{flex:1;min-width:130px;border-radius:14px;padding:18px 16px;text-align:center;}
+  .total-card .label{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;}
+  .total-card .value{font-size:28px;font-weight:800;margin-top:6px;}
+  .total-porsi{background:#e0e9fd;}
+  .total-porsi .label{color:#3b5bc7;}
+  .total-porsi .value{color:#1d4ed8;}
+  .total-pax{background:#fdecd6;}
+  .total-pax .label{color:#c2711b;}
+  .total-pax .value{color:#ea580c;}
+
+  .breakdown-title{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-600);margin-bottom:12px;}
+  .breakdown-grid{display:flex;gap:10px;overflow-x:auto;padding-bottom:2px;}
+  .breakdown-item{flex:1 0 92px;min-width:92px;background:var(--field-bg);border-radius:12px;padding:14px 8px;text-align:center;}
+  .breakdown-item .tipe{font-size:11px;font-weight:800;color:var(--ink-600);letter-spacing:.03em;}
+  .breakdown-item .porsi{font-size:17px;font-weight:800;color:var(--blue-700);margin-top:6px;}
+  .breakdown-item .pax{font-size:10.5px;font-weight:700;color:var(--orange);margin-top:2px;}
+
+  .dashed-card{border:1.5px dashed var(--line);}
+
+  /* ---------- Bottom nav ---------- */
+  .bottom-nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:100;
+    display:flex;justify-content:center;pointer-events:none;
+  }
+  .bottom-nav-inner{
+    pointer-events:auto;width:100%;max-width:480px;background:#fff;
+    border-top:1px solid var(--line);box-shadow:0 -8px 24px -12px rgba(11,35,89,0.15);
+    display:flex;align-items:flex-end;justify-content:space-around;padding:10px 14px 12px;position:relative;
+  }
+  .nav-item{
+    display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:none;
+    color:var(--ink-400);font-size:11px;font-weight:700;padding:4px 10px;
+  }
+  .nav-item .nav-icon{width:21px;height:21px;display:flex;align-items:center;justify-content:center;}
+  .nav-item .nav-icon svg{width:100%;height:100%;}
+  .nav-item.active{color:var(--blue-600);}
+  .nav-item-center{
+    display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;border:none;
+    transform:translateY(-14px);
+  }
+  .nav-item-center .circle{
+    width:52px;height:52px;border-radius:16px;background:#fff;
+    display:flex;align-items:center;justify-content:center;color:var(--blue-600);
+    box-shadow:0 10px 22px -8px rgba(37,99,235,0.4);border:1px solid var(--line);
+  }
+  .nav-item-center .circle svg{width:22px;height:22px;}
+  .nav-item-center span.lbl{font-size:11px;font-weight:700;color:var(--blue-600);margin-top:2px;}
+
+  @media(max-width:480px){
+    .form-grid{grid-template-columns:1fr 1fr;}
+  }
+  @media(max-width:380px){
+    .form-grid{grid-template-columns:1fr;}
+    .totals-row{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ POPUP ============ -->
+<div class="overlay" id="popupOverlay">
+  <div class="popup">
+    <div class="badge">🔔</div>
+    <h2>WELCOME</h2>
+    <div class="sub">REMINDER</div>
+    <p class="msg">Jika belum pernah mengisi, harap bertanya kepada shift leader.</p>
+    <button class="btn-primary" id="closePopupBtn">Mengerti, Lanjutkan</button>
+  </div>
+</div>
+
+<!-- ============ OUTLET SELECTION ============ -->
+<div class="outlet-screen" id="outletScreen" style="display:none;">
+  <img class="outlet-logo" id="outletLogo" alt="Logo" onerror="this.style.display='none'">
+  <div class="eyebrow">Pilih Outlet</div>
+  <h1>Mau masak di outlet mana?</h1>
+  <div class="outlet-list" id="outletList"></div>
+</div>
+
+<!-- ============ APP SCREEN ============ -->
+<div class="app-screen" id="appScreen">
+<div class="app-wrap">
+  <div class="wave-header">
+    <div class="header-inner">
+      <div class="brand-row">
+        <div class="brand-left">
+          <img class="header-logo" id="headerLogo" alt="" onerror="this.classList.remove('loaded');this.style.display='none'" onload="this.classList.add('loaded')">
+          <div class="wordmark">MANGLOO</div>
+        </div>
+        <div class="outlet-pill"><span class="dot" id="outletDot"></span><span id="headerOutletName">-</span></div>
+      </div>
+      <div class="section-info">
+        <span class="icon" id="sectionIcon">📋</span>
+        <div class="texts">
+          <h2 id="sectionTitle">Rekap Harian</h2>
+          <p id="sectionDesc">Catat produksi gramasi daging per batch.</p>
+        </div>
+      </div>
+    </div>
+    <svg viewBox="0 0 1440 100" preserveAspectRatio="none">
+      <path d="M0,40 C240,100 480,0 720,40 C960,80 1200,10 1440,50 L1440,100 L0,100 Z" fill="var(--paper)"></path>
+    </svg>
+  </div>
+
+  <div class="content">
+    <!-- ===== TAB: REKAP HARIAN ===== -->
+    <div id="tabHarian">
+
+      <div class="accordion" id="batchAccordion">
+        <div class="accordion-head" id="accordionToggle">
+          <div class="accordion-head-left">🗂️ Lihat Batch Tersimpan</div>
+          <div class="accordion-head-right">
+            <span id="accordionSummary">19 Jul · Shift 1</span>
+            <span class="accordion-chevron">▾</span>
+          </div>
+        </div>
+        <div class="accordion-body">
+          <div class="accordion-body-inner">
+            <div class="mini-filters">
+              <div class="field">
+                <label>📅 Tanggal</label>
+                <input type="date" id="viewDate">
+              </div>
+              <div class="field">
+                <label>🔄 Shift</label>
+                <select id="viewShift">
+                  <option value="all">Semua Shift</option>
+                  <option value="1">Shift 1</option>
+                  <option value="2">Shift 2</option>
+                  <option value="3">Shift 3</option>
+                </select>
+              </div>
+            </div>
+            <div id="batchListContainer"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="error-box" id="formError"></div>
+        <div class="success-note" id="successNote">✅ Data berhasil disimpan!</div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>📅 Tanggal <span class="req">*</span></label>
+            <input type="date" id="fTanggal">
+          </div>
+          <div class="field">
+            <label>🔄 Shift <span class="req">*</span></label>
+            <select id="fShift">
+              <option value="">Pilih shift</option>
+              <option value="1">Shift 1</option>
+              <option value="2">Shift 2</option>
+              <option value="3">Shift 3</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>🥩 Tipe Daging <span class="req">*</span></label>
+            <select id="fTipe">
+              <option value="">Pilih tipe daging</option>
+              <option value="NDBI">NDBI</option>
+              <option value="NDBB">NDBB</option>
+              <option value="NDBL">NDBL</option>
+              <option value="NDBT">NDBT</option>
+              <option value="NCA">NCA</option>
+            </select>
+          </div>
+          <div class="field readonly batch-highlight">
+            <label>🔢 Masak ke-</label>
+            <input type="text" id="fBatch" readonly value="Batch 1">
+          </div>
+
+          <div class="field">
+            <label>🍲 Mentah (gr) <span class="req">*</span></label>
+            <input type="number" min="0" id="fMentah" placeholder="0">
+          </div>
+          <div class="field">
+            <label>🥩 Matang (gr) <span class="req">*</span></label>
+            <input type="number" min="0" id="fMatang" placeholder="0">
+          </div>
+          <div class="field readonly">
+            <label>📉 Susut (gr)</label>
+            <input type="text" id="fSusut" readonly value="-">
+          </div>
+          <div class="field readonly">
+            <label>🍽️ Est. Porsi</label>
+            <input type="text" id="fPorsi" readonly value="-">
+          </div>
+
+          <div class="field">
+            <label>⏱️ Mulai <span class="req">*</span></label>
+            <input type="time" id="fMulai">
+          </div>
+          <div class="field">
+            <label>⏰ Selesai</label>
+            <input type="time" id="fSelesai">
+          </div>
+          <div class="field">
+            <div class="checkbox-row" style="margin-top:22px;">
+              <input type="checkbox" id="fBelumHabis">
+              <label for="fBelumHabis">Belum habis</label>
+            </div>
+          </div>
+          <div class="field readonly">
+            <label>⌛ Durasi</label>
+            <input type="text" id="fDurasi" readonly value="-">
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="submit-row">
+          <button class="btn-submit" id="submitBtn">💾 Simpan Rekap</button>
+          <button class="btn-secondary" id="cancelEditBtn" style="display:none;">Batal</button>
+        </div>
+      </div>
+
+      <div class="card" id="todaySummaryCard" style="display:none;">
+        <h3>📋 Ringkasan Hari Ini</h3>
+        <div id="todaySummaryContainer"></div>
+      </div>
+    </div>
+
+    <!-- ===== TAB: REKAP KESELURUHAN ===== -->
+    <div id="tabKeseluruhan" style="display:none;">
+      <div class="card filters-card">
+        <div class="filters">
+          <select id="filterTahun"></select>
+          <select id="filterBulan"><option value="all">Seluruh Bulan</option></select>
+          <select id="filterMinggu">
+            <option value="all">Seluruh Minggu</option>
+            <option value="1">Week 1</option>
+            <option value="2">Week 2</option>
+            <option value="3">Week 3</option>
+            <option value="4">Week 4</option>
+            <option value="5">Week 5</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card stats-card">
+        <div class="totals-row">
+          <div class="total-card total-porsi"><div class="label">🍽️ Total Porsi</div><div class="value" id="totalPorsi">0</div></div>
+          <div class="total-card total-pax"><div class="label">📦 Total Pax</div><div class="value" id="totalPax">0</div></div>
+        </div>
+        <div class="breakdown-title">Rincian per Tipe Daging</div>
+        <div class="breakdown-grid" id="breakdownGrid"></div>
+      </div>
+
+      <div class="card dashed-card" id="recapContainer"></div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-item active" id="navHarian">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"></rect><path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"></path><path d="M9 10h6M9 14h6M9 18h3"></path></svg></span>
+        Harian
+      </button>
+      <button class="nav-item-center" id="navOutlet">
+        <span class="circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"></path></svg></span>
+        <span class="lbl">Outlet</span>
+      </button>
+      <button class="nav-item" id="navRekap">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5Z"></path><path d="M2 13l10 5 10-5"></path><path d="M2 17.5 12 22l10-4.5"></path></svg></span>
+        Rekap
+      </button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+/* ============================================================ CONFIG */
+const LOGO_URL = "https://drive.google.com/uc?export=view&id=1YEQmX_JLriz0H7DpCgZfAP3ooVcGTLq6";
+const OUTLETS = [
+  { id:"dewandaru",   name:"Dewandaru",    color:"#16a34a" },
+  { id:"sigura-gura",  name:"Sigura-Gura",  color:"#2563eb" },
+  { id:"landungsari",  name:"Landungsari",  color:"#ea580c" },
+];
+const MEAT_TYPES = { NDBI:{gram:45}, NDBB:{gram:35}, NDBL:{gram:30}, NDBT:{gram:28}, NCA:{gram:35} };
+const MEAT_ORDER = ["NDBI","NDBB","NDBL","NDBT","NCA"];
+
+let currentOutlet = null;
+let entries = [];
+let editingId = null;
+
+function $(id){ return document.getElementById(id); }
+function pad(n){ return n.toString().padStart(2,"0"); }
+function todayStr(){ const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function fmtDateLabel(dateStr){
+  const [y,m,d]=dateStr.split("-").map(Number);
+  return new Date(y,m-1,d).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+function fmtDateShort(dateStr){
+  const [y,m,d]=dateStr.split("-").map(Number);
+  return new Date(y,m-1,d).toLocaleDateString("id-ID",{day:"numeric",month:"short"});
+}
+function minutesBetween(start,end){
+  const [sh,sm]=start.split(":").map(Number), [eh,em]=end.split(":").map(Number);
+  let mins=(eh*60+em)-(sh*60+sm); if(mins<0) mins+=24*60; return mins;
+}
+function fmtDuration(mins){ const h=Math.floor(mins/60), m=mins%60; return h>0?`${h} jam ${m} menit`:`${m} menit`; }
+
+/* ============================================================ STORAGE */
+async function loadEntries(outletId){
+  try{ const res=await window.storage.get(`entries:${outletId}`,true); return res?JSON.parse(res.value):[]; }
+  catch(e){ return []; }
+}
+async function saveEntries(outletId,list){
+  try{ await window.storage.set(`entries:${outletId}`,JSON.stringify(list),true); }
+  catch(e){ console.error("Gagal menyimpan data",e); }
+}
+
+/* ============================================================ INIT */
+document.addEventListener("DOMContentLoaded", () => {
+  $("outletLogo").src = LOGO_URL;
+  $("headerLogo").src = LOGO_URL;
+
+  $("closePopupBtn").addEventListener("click", () => {
+    $("popupOverlay").style.display = "none";
+    $("outletScreen").style.display = "flex";
+  });
+
+  renderOutletList();
+
+  $("navHarian").addEventListener("click", () => switchTab("harian"));
+  $("navRekap").addEventListener("click", () => switchTab("keseluruhan"));
+  $("navOutlet").addEventListener("click", goHome);
+
+  $("accordionToggle").addEventListener("click", () => {
+    $("batchAccordion").classList.toggle("open");
+  });
+
+  $("fTanggal").value = todayStr();
+  $("viewDate").value = todayStr();
+  $("fTanggal").addEventListener("change", updateBatchPreview);
+  $("fShift").addEventListener("change", updateBatchPreview);
+  $("fTipe").addEventListener("change", updateBatchPreview);
+  $("fMentah").addEventListener("input", updateComputed);
+  $("fMatang").addEventListener("input", updateComputed);
+  $("fMulai").addEventListener("input", updateComputed);
+  $("fSelesai").addEventListener("input", updateComputed);
+  $("fBelumHabis").addEventListener("change", () => {
+    $("fSelesai").disabled = $("fBelumHabis").checked;
+    if($("fBelumHabis").checked) $("fSelesai").value = "";
+    updateComputed();
+  });
+  $("submitBtn").addEventListener("click", submitEntry);
+  $("cancelEditBtn").addEventListener("click", cancelEdit);
+  $("viewDate").addEventListener("change", () => { renderBatchList(); updateAccordionSummary(); });
+  $("viewShift").addEventListener("change", () => { renderBatchList(); updateAccordionSummary(); });
+
+  setupYearFilter();
+  $("filterTahun").addEventListener("change", renderRekapKeseluruhan);
+  $("filterBulan").addEventListener("change", renderRekapKeseluruhan);
+  $("filterMinggu").addEventListener("change", renderRekapKeseluruhan);
+
+  updateAccordionSummary();
+});
+
+function renderOutletList(){
+  const list = $("outletList"); list.innerHTML = "";
+  OUTLETS.forEach(o => {
+    const el = document.createElement("div");
+    el.className = "outlet-card";
+    el.innerHTML = `
+      <div class="outlet-left">
+        <div class="outlet-bar" style="background:${o.color}"></div>
+        <div><div class="outlet-name">${o.name}</div><div class="outlet-sub">Outlet Mangloo</div></div>
+      </div>
+      <div class="outlet-arrow">→</div>`;
+    el.addEventListener("click", () => selectOutlet(o));
+    list.appendChild(el);
+  });
+}
+
+async function selectOutlet(outlet){
+  currentOutlet = outlet;
+  $("headerOutletName").textContent = outlet.name;
+  $("outletDot").style.background = outlet.color;
+  $("outletScreen").style.display = "none";
+  $("appScreen").style.display = "block";
+  entries = await loadEntries(outlet.id);
+  resetForm();
+  switchTab("harian");
+  renderBatchList();
+  updateAccordionSummary();
+  $("todaySummaryCard").style.display = "none";
+}
+
+function goHome(){
+  $("appScreen").style.display = "none";
+  $("outletScreen").style.display = "flex";
+  currentOutlet = null; entries = []; editingId = null;
+}
+
+function switchTab(tab){
+  if(tab === "harian"){
+    $("tabHarian").style.display = "block";
+    $("tabKeseluruhan").style.display = "none";
+    $("navHarian").classList.add("active");
+    $("navRekap").classList.remove("active");
+    $("sectionIcon").textContent = "📋";
+    $("sectionTitle").textContent = "Rekap Harian";
+    $("sectionDesc").textContent = "Catat produksi gramasi daging per batch.";
+  }else{
+    $("tabHarian").style.display = "none";
+    $("tabKeseluruhan").style.display = "block";
+    $("navHarian").classList.remove("active");
+    $("navRekap").classList.add("active");
+    $("sectionIcon").textContent = "📊";
+    $("sectionTitle").textContent = "Rekap Keseluruhan";
+    $("sectionDesc").textContent = "Lihat total produksi dan pax per periode.";
+    renderRekapKeseluruhan();
+  }
+}
+
+/* ============================================================ BATCH AUTO NUMBER */
+function nextBatchNumber(tanggal,shift,tipe,excludeId){
+  const matches = entries.filter(e => e.tanggal===tanggal && e.shift===shift && e.tipe===tipe && e.id!==excludeId);
+  if(matches.length===0) return 1;
+  return Math.max(...matches.map(e=>e.batch))+1;
+}
+function updateBatchPreview(){
+  const tanggal=$("fTanggal").value, shift=$("fShift").value, tipe=$("fTipe").value;
+  if(tanggal && shift && tipe){
+    const n = nextBatchNumber(tanggal,shift,tipe,editingId);
+    $("fBatch").value = `Batch ${n}`;
+  }else{
+    $("fBatch").value = "Batch 1";
+  }
+}
+
+/* ============================================================ COMPUTED FIELDS */
+function updateComputed(){
+  const mentah=parseFloat($("fMentah").value), matang=parseFloat($("fMatang").value), tipe=$("fTipe").value;
+  $("fSusut").value = (!isNaN(mentah)&&!isNaN(matang)) ? `${Math.round(mentah-matang)} gram` : "-";
+  $("fPorsi").value = (!isNaN(matang)&&tipe&&MEAT_TYPES[tipe]) ? `${Math.round(matang/MEAT_TYPES[tipe].gram)} porsi` : "-";
+  const mulai=$("fMulai").value, selesai=$("fSelesai").value, belumHabis=$("fBelumHabis").checked;
+  if(belumHabis) $("fDurasi").value = "Belum habis";
+  else if(mulai && selesai) $("fDurasi").value = fmtDuration(minutesBetween(mulai,selesai));
+  else $("fDurasi").value = "-";
+}
+
+/* ============================================================ SUBMIT / VALIDATION */
+function showError(msg){ const box=$("formError"); box.textContent="⚠️ "+msg; box.style.display="block"; }
+function hideError(){ $("formError").style.display = "none"; }
+
+async function submitEntry(){
+  hideError();
+  const tanggal=$("fTanggal").value, shift=$("fShift").value, tipe=$("fTipe").value;
+  const mentah=parseFloat($("fMentah").value), matang=parseFloat($("fMatang").value);
+  const mulai=$("fMulai").value, selesai=$("fSelesai").value, belumHabis=$("fBelumHabis").checked;
+
+  if(!tanggal) return showError("Tanggal wajib diisi.");
+  if(!shift) return showError("Shift wajib dipilih.");
+  if(!tipe) return showError("Tipe daging wajib dipilih.");
+  if(isNaN(mentah)||mentah<=0) return showError("Berat mentah wajib diisi dengan angka valid.");
+  if(isNaN(matang)||matang<=0) return showError("Berat matang wajib diisi dengan angka valid.");
+  if(!mulai) return showError("Jam mulai wajib diisi.");
+  if(!belumHabis && !selesai) return showError("Jam selesai wajib diisi, kecuali centang 'Belum habis'.");
+
+  const susut = Math.round(mentah-matang);
+  const porsi = Math.round(matang/MEAT_TYPES[tipe].gram);
+  const durasi = (!belumHabis && mulai && selesai) ? minutesBetween(mulai,selesai) : null;
+  const batch = editingId ? entries.find(e=>e.id===editingId).batch : nextBatchNumber(tanggal,shift,tipe,null);
+
+  const entry = {
+    id: editingId || (Date.now().toString(36)+Math.random().toString(36).slice(2,7)),
+    outlet: currentOutlet.id, tanggal, shift, tipe, batch,
+    mentah, matang, susut, porsi, mulai, selesai: belumHabis?null:selesai, belumHabis, durasi
+  };
+
+  if(editingId) entries = entries.map(e=>e.id===editingId?entry:e);
+  else entries.push(entry);
+  await saveEntries(currentOutlet.id, entries);
+
+  editingId = null;
+  $("cancelEditBtn").style.display = "none";
+  $("successNote").style.display = "flex";
+  setTimeout(()=>{ $("successNote").style.display = "none"; }, 2500);
+
+  resetForm(tanggal);
+  renderBatchList();
+  updateAccordionSummary();
+  renderTodaySummary(tanggal);
+}
+
+function resetForm(keepDate){
+  $("fTanggal").value = keepDate || todayStr();
+  $("fShift").value = ""; $("fTipe").value = "";
+  $("fMentah").value = ""; $("fMatang").value = "";
+  $("fMulai").value = ""; $("fSelesai").value = "";
+  $("fSelesai").disabled = false; $("fBelumHabis").checked = false;
+  $("fSusut").value = "-"; $("fPorsi").value = "-"; $("fDurasi").value = "-";
+  updateBatchPreview();
+}
+function cancelEdit(){ editingId=null; $("cancelEditBtn").style.display="none"; hideError(); resetForm(); }
+
+/* ============================================================ ACCORDION SUMMARY */
+function updateAccordionSummary(){
+  const date = $("viewDate").value || todayStr();
+  const shift = $("viewShift").value;
+  const shiftLabel = shift === "all" ? "Semua Shift" : `Shift ${shift}`;
+  $("accordionSummary").textContent = `${fmtDateShort(date)} · ${shiftLabel}`;
+}
+
+/* ============================================================ BATCH LIST */
+function renderBatchList(){
+  const date = $("viewDate").value || todayStr();
+  const shiftFilter = $("viewShift").value;
+  const container = $("batchListContainer");
+  let dayEntries = entries.filter(e => e.tanggal === date);
+  if(shiftFilter !== "all") dayEntries = dayEntries.filter(e => e.shift === shiftFilter);
+  dayEntries.sort((a,b)=> a.shift.localeCompare(b.shift) || MEAT_ORDER.indexOf(a.tipe)-MEAT_ORDER.indexOf(b.tipe) || a.batch-b.batch);
+
+  if(dayEntries.length === 0){
+    container.innerHTML = `<div class="empty-state"><div class="icon">🗒️</div>Belum ada batch tersimpan.</div>`;
+    return;
+  }
+  container.innerHTML = dayEntries.map(e => `
+    <div class="batch-item">
+      <div class="batch-info">
+        <b>${e.tipe} · Batch ${e.batch} · Shift ${e.shift}</b>
+        <div class="batch-meta">
+          Mentah ${e.mentah}g → Matang ${e.matang}g · Susut ${e.susut}g · ${e.porsi} porsi
+          ${e.belumHabis ? " · <span style='color:var(--amber);font-weight:700;'>Belum habis</span>" : (e.durasi!=null ? ` · ${fmtDuration(e.durasi)}` : "")}
+        </div>
+      </div>
+      <div class="batch-actions">
+        <button title="Edit" onclick="editEntry('${e.id}')">✏️</button>
+        <button title="Hapus" onclick="deleteEntry('${e.id}')">🗑️</button>
+      </div>
+    </div>`).join("");
+}
+
+function editEntry(id){
+  const e = entries.find(x=>x.id===id); if(!e) return;
+  editingId = id;
+  $("fTanggal").value=e.tanggal; $("fShift").value=e.shift; $("fTipe").value=e.tipe;
+  $("fMentah").value=e.mentah; $("fMatang").value=e.matang;
+  $("fMulai").value=e.mulai; $("fSelesai").value=e.selesai||"";
+  $("fBelumHabis").checked=e.belumHabis; $("fSelesai").disabled=e.belumHabis;
+  $("fBatch").value = `Batch ${e.batch}`;
+  updateComputed();
+  $("cancelEditBtn").style.display = "inline-block";
+  switchTab("harian");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+async function deleteEntry(id){
+  if(!confirm("Hapus batch ini? Tindakan tidak bisa dibatalkan.")) return;
+  entries = entries.filter(e=>e.id!==id);
+  await saveEntries(currentOutlet.id, entries);
+  renderBatchList();
+  renderTodaySummary($("viewDate").value);
+}
+
+/* ============================================================ TODAY SUMMARY */
+function renderTodaySummary(date){
+  const card = $("todaySummaryCard");
+  const dayEntries = entries.filter(e=>e.tanggal===date);
+  if(dayEntries.length===0){ card.style.display="none"; return; }
+  card.style.display = "block";
+  $("todaySummaryContainer").innerHTML = buildRecapGroupsHTML(dayEntries);
+}
+
+/* ============================================================ REKAP KESELURUHAN */
+function setupYearFilter(){
+  const sel = $("filterTahun");
+  for(let y=2026;y<=2045;y++){
+    const opt=document.createElement("option"); opt.value=y; opt.textContent=y;
+    if(y===new Date().getFullYear()) opt.selected=true;
+    sel.appendChild(opt);
+  }
+  for(let m=1;m<=12;m++){
+    const opt=document.createElement("option"); opt.value=m;
+    opt.textContent = new Date(2000,m-1,1).toLocaleDateString("id-ID",{month:"long"});
+    $("filterBulan").appendChild(opt);
+  }
+}
+function weekOfMonth(day){ if(day<=7)return 1; if(day<=14)return 2; if(day<=21)return 3; if(day<=28)return 4; return 5; }
+
+function renderRekapKeseluruhan(){
+  if(!currentOutlet) return;
+  const year=$("filterTahun").value, month=$("filterBulan").value, week=$("filterMinggu").value;
+  let filtered = entries.filter(e=>{
+    const [y,m,d]=e.tanggal.split("-").map(Number);
+    if(String(y)!==String(year)) return false;
+    if(month!=="all" && String(m)!==String(month)) return false;
+    if(week!=="all" && weekOfMonth(d)!==Number(week)) return false;
+    return true;
+  });
+  const totalPorsi = filtered.reduce((s,e)=>s+e.porsi,0);
+  const totalPax = filtered.length;
+  $("totalPorsi").textContent = totalPorsi.toLocaleString("id-ID");
+  $("totalPax").textContent = totalPax.toLocaleString("id-ID");
+
+  const breakdown = $("breakdownGrid");
+  breakdown.innerHTML = MEAT_ORDER.map(tipe => {
+    const rows = filtered.filter(e => e.tipe === tipe);
+    const porsi = rows.reduce((s,e)=>s+e.porsi,0);
+    const pax = rows.length;
+    return `
+      <div class="breakdown-item">
+        <div class="tipe">${tipe}</div>
+        <div class="porsi">${porsi.toLocaleString("id-ID")}</div>
+        <div class="pax">${pax.toLocaleString("id-ID")} pax</div>
+      </div>`;
+  }).join("");
+
+  const container = $("recapContainer");
+  if(filtered.length===0){
+    container.innerHTML = `<div class="empty-state"><div class="icon">📭</div>Belum ada data untuk filter yang dipilih.</div>`;
+    return;
+  }
+  container.innerHTML = buildRecapGroupsHTML(filtered);
+}
+
+function buildRecapGroupsHTML(list){
+  const groups = {};
+  list.forEach(e=>{
+    const key = `${e.tanggal}__${e.shift}`;
+    if(!groups[key]) groups[key] = { tanggal:e.tanggal, shift:e.shift, rows:[] };
+    groups[key].rows.push(e);
+  });
+  const sortedKeys = Object.keys(groups).sort((a,b)=>{
+    const A=groups[a], B=groups[b];
+    return A.tanggal.localeCompare(B.tanggal) || A.shift.localeCompare(B.shift);
+  });
+  return sortedKeys.map(key=>{
+    const g = groups[key];
+    g.rows.sort((a,b)=>MEAT_ORDER.indexOf(a.tipe)-MEAT_ORDER.indexOf(b.tipe) || a.batch-b.batch);
+    const rowsHTML = g.rows.map(e=>`
+      <tr>
+        <td><span class="tipe-chip">${e.tipe}</span></td>
+        <td>Batch ${e.batch}</td>
+        <td>${e.mentah} g</td>
+        <td>${e.matang} g</td>
+        <td>${e.susut} g</td>
+        <td>${e.porsi} porsi</td>
+        <td>${e.belumHabis?"<span style='color:var(--amber);font-weight:700;'>Belum habis</span>":(e.durasi!=null?fmtDuration(e.durasi):"-")}</td>
+      </tr>`).join("");
+    return `
+      <div class="recap-date-group">
+        <div class="recap-date-head"><b>${fmtDateLabel(g.tanggal)}</b><span class="shift-pill">Shift ${g.shift}</span></div>
+        <div class="recap-scroll">
+          <table class="recap-table">
+            <thead><tr><th>Tipe</th><th>Batch</th><th>Mentah</th><th>Matang</th><th>Susut</th><th>Porsi</th><th>Durasi</th></tr></thead>
+            <tbody>${rowsHTML}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }).join("");
+}
+</script>
+</body>
+</html>
